@@ -3081,7 +3081,7 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
     sessione.inizio = new Date().toISOString();
     coda = []; nLotto = 0; umoreInviato = 0;
     statoQ();
-    mostraRilassamento();
+    mostraAnagrafica();
   }
 
   // ---------- rilassamento (3 minuti) e schermata "Inizia l'esperimento" ----------
@@ -3109,7 +3109,7 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
     inizioPagina("inizio_esperimento");
     fase_ = "pronto"; salvaStato();
   }
-  $("b-inizia-esp").addEventListener("click", () => { bloccaVerticale(); finePagina("inizio_esperimento"); mostraAnagrafica(); });
+  $("b-inizia-esp").addEventListener("click", () => { bloccaVerticale(); finePagina("inizio_esperimento"); proseguiQuestionari(); });
 
   // ---------- dati anagrafici: età e genere (prima dei questionari) ----------
   // La pagina compare dopo "Compila i questionari". Età e genere (maschio / femmina / altro, con specifica
@@ -3152,7 +3152,7 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
     const a = sessione.attesa || (sessione.attesa = { questionari: [], pagine: [] });
     a.anagrafica = { codice: sessione.codice_id || "", eta: eta, genere: d.genere, genere_altro: d.genere === "altro" ? String(d.genere_altro || "").trim().slice(0, 60) : "" };
     salvaStato();
-    proseguiQuestionari();
+    mostraRilassamento();
   });
   function proseguiQuestionari() {
     if (QUEST.length) mostraQuestionario(); else fineQuestionari();

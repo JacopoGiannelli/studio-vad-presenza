@@ -5,9 +5,9 @@ Versione della web app "Studio VAD" riservata a chi partecipa **in presenza**. L
 ## Percorso del partecipante
 
 1. **Codice personale** (iniziali della madre + giorno di nascita + anno di nascita del padre, es. `MB011950`) e **codice di accesso** comunicato a voce dallo sperimentatore.
-2. **Rilassamento**: schermata "Rilassati" che dura 3 minuti e poi cambia da sola.
-3. **"Siamo pronti"** con il pulsante *Inizia l'esperimento*.
-4. **Età e genere** (maschio / femmina / altro, con specifica facoltativa).
+2. **Età e genere** (maschio / femmina / altro, con specifica facoltativa).
+3. **Rilassamento**: schermata "Rilassati" che dura 3 minuti e poi cambia da sola.
+4. **"Siamo pronti"** con il pulsante *Inizia l'esperimento*.
 5. **PANAS, STAI-Y1 e BSI-18** (uno per pagina).
 6. Spiegazione, frase di prova, storie con le scale SAM, stato d'animo, schermata finale (come nella versione online).
 
