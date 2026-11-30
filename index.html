@@ -2465,7 +2465,7 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
   // CONFIGURAZIONE
   // Incolla qui l'URL della web app di Apps Script (finisce con /exec),
   // ottenuto al passo "Distribuisci" della guida.
-  const APPS_SCRIPT_URL = "INCOLLA_QUI_URL_APPS_SCRIPT";   // finisce con /exec (vedi README)
+  const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyTsQIHx8Ni7Il23PE00eipWbHgneDNQye58Jt_5iTzWK5J-RqMZ_nxhCl-9AKIoZb0ow/exec";
   // Accesso solo in presenza: SHA-256 del codice di accesso che lo sperimentatore comunica a voce (vedi README per cambiarlo)
   const HASH_ACCESSO = "8629326acfe6ca68f5dc5fe491acd4d4a2a364c78d656a28d15b6b8fcfa64652";
   const T_RILASSAMENTO_MS = 3 * 60 * 1000;   // durata della schermata di rilassamento
@@ -2942,6 +2942,7 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
       $("story-text").scrollIntoView({ block: "start", behavior: piano ? "auto" : "smooth" });
     }
     tStart = performance.now();
+    segnaComparsa("frase", "", { ordine_storia: idx + 1, id_storia: s.id, n_frase: fidx + 1 });
     fase_ = "frase"; salvaStato();
   }
 
@@ -2968,6 +2969,7 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
   function mostraQuestionario() {
     const st = statoQ(), q = QUEST[st.qidx];
     show("s-quest");
+    segnaComparsa("questionario", q.id);
     $("q-label").textContent = "Questionario " + (st.qidx + 1) + " di " + QUEST.length;
     $("q-bar").style.width = Math.round(st.qidx / QUEST.length * 100) + "%";
     $("q-titolo").textContent = q.titolo || q.id;
@@ -3071,6 +3073,7 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
 
   function fineQuestionari() {
     show("s-quest-fine");
+    segnaComparsa("spiegazione");
     fase_ = "dopo_questionari"; salvaStato();
     accodaLotto([]); inviaCoda();                      // questionari e pagina iniziale partono in un solo lotto
     inizioPagina("spiegazione");                       // pagina "Come funziona lo studio"
@@ -3097,15 +3100,17 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
   }
   function mostraRilassamento() {
     show("s-rilassa");
+    segnaComparsa("rilassamento");
     inizioPagina("rilassamento");                      // se si riprende, il tempo già passato conta
     fase_ = "rilassamento"; salvaStato();
     clearInterval(timerRilassa);
-    timerRilassa = setInterval(controllaRilassamento, 500);
+    timerRilassa = setInterval(controllaRilassamento, 100);   // la fine cade entro 0,1 s dai 3 minuti
     controllaRilassamento();
   }
   document.addEventListener("visibilitychange", () => { if (fase_ === "rilassamento") controllaRilassamento(); });
   function mostraPronto() {
     show("s-pronto");
+    segnaComparsa("inizio_esperimento");
     inizioPagina("inizio_esperimento");
     fase_ = "pronto"; salvaStato();
   }
@@ -3122,6 +3127,7 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
   }
   function mostraAnagrafica() {
     show("s-anagrafica");
+    segnaComparsa("anagrafica");
     const d = datiAn();
     $("an-eta").value = d.eta;
     document.querySelectorAll('input[name="an-gen"]').forEach(r => { r.checked = r.value === d.genere; });
@@ -3161,6 +3167,7 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
   // ---------- frase di prova (prima dello studio, non salvata) ----------
   function avviaProva() {
     show("s-story");
+    segnaComparsa("frase_prova");
     const box = $("story-text");
     box.textContent = ""; box.className = "story";
     const span = document.createElement("span");
@@ -3189,6 +3196,7 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
       "</b> (arousal " + v.arousal + ").";
     finePagina("prova");
     show("s-prova");
+    segnaComparsa("riscontro_prova");
     inizioPagina("riscontro_prova");
   }
   async function sha256(t) {
@@ -3208,6 +3216,7 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
     info.textContent = "";
     $("id-codice").value = codice;
     sessione.codice_id = codice; sessione.codice_accesso = accesso;
+    segnaComparsa("codice", "", null, T_APERTURA);       // la prima pagina compare all'apertura del sito
     avviaQuestionari();
     sessione.apertura = T_APERTURA;                    // inizio del tempo totale sulla web app
     inizioPagina("intro", T_APERTURA);
@@ -3243,6 +3252,7 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
     nuovaMisura();
     mostraScale();
     tStart = performance.now();
+    segnaComparsa("umore", idx === 0 ? "inizio" : idx < n ? "dopo_pausa" : "fine", { ordine_storia: idx < n ? idx + 1 : "" });
     fase_ = "umore"; salvaStato();
   }
 
@@ -3275,6 +3285,7 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
       : "Leggerai la prossima storia, <b>una frase alla volta</b>. Quando sei pronto/a, tocca il pulsante.";
     $("b-avviso-ok").textContent = prima ? "Inizia la storia" : "Clicca qui per cominciare a leggere la prossima storia";
     show("s-avviso");
+    segnaComparsa("avviso_storia", "", { ordine_storia: idx + 1 });
     fase_ = "avviso"; salvaStato();
     inizioPagina("avviso_storia");
   }
@@ -3296,6 +3307,7 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
     const ring = $("pausa-ring"), C = 2 * Math.PI * 54, durata = PAUSA_S * 1000;
     ring.style.strokeDasharray = C; ring.style.strokeDashoffset = 0;
     tPausa = performance.now();
+    segnaComparsa("pausa", "", { ordine_storia: idx });
     fase_ = "pausa"; salvaStato();
     // il tempo si calcola dall'orologio, non contando i fotogrammi: resta preciso anche se il telefono rallenta
     function tick() {
@@ -3352,6 +3364,16 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
   // Questionari e tempi delle pagine non partono da soli: si tengono da parte (sessione.attesa, salvata
   // nel browser) e viaggiano con il prossimo lotto. Così gli invii sono pochi: uno dopo i questionari,
   // uno per ogni storia e uno alla fine (circa 8 per persona invece di quasi 90).
+  // Istante di COMPARSA di ogni schermata (e di ogni frase / stato d'animo / questionario): una riga per comparsa
+  // nel foglio "comparse". L'istante è in UTC con i millisecondi; il foglio lo converte in ora italiana.
+  function segnaComparsa(schermata, dettaglio, extra, quando) {
+    const a = sessione.attesa || (sessione.attesa = { questionari: [], pagine: [] });
+    sessione.nComparse = (sessione.nComparse || 0) + 1;
+    (a.comparse || (a.comparse = [])).push(Object.assign({
+      n: sessione.nComparse, schermata: schermata, dettaglio: dettaglio || "",
+      comparsa: quando || new Date().toISOString()
+    }, extra || {}));
+  }
   function tieni(questionari, pagine) {
     const a = sessione.attesa || (sessione.attesa = { questionari: [], pagine: [] });
     a.questionari.push(...(questionari || []));
@@ -3365,8 +3387,9 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
     // limiti di Code.gs per lotto: 10 questionari, 20 pagine, 50 stati d'animo; il resto va nel lotto dopo
     const quest = a.questionari.splice(0, 8), pag = a.pagine.splice(0, 15);
     const anag = a.anagrafica || null; a.anagrafica = null;
+    const comp = a.comparse || []; a.comparse = [];
     const umore = sessione.umore.slice(umoreInviato, umoreInviato + 40);
-    if (!risposte.length && !umore.length && !quest.length && !pag.length && !anag) return;   // niente da inviare: nessun lotto vuoto
+    if (!risposte.length && !umore.length && !quest.length && !pag.length && !anag && !comp.length) return;   // niente da inviare: nessun lotto vuoto
     nLotto++;
     coda.push({
       lotto: sessione.id + "-" + nLotto,
@@ -3374,7 +3397,8 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
       umore: umore,
       questionari: quest,
       pagine: pag,
-      anagrafica: anag
+      anagrafica: anag,
+      comparse: comp
     });
     umoreInviato += umore.length;
     salvaStato();
@@ -3400,6 +3424,7 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
     user_agent: navigator.userAgent, versione: VERSIONE,
     risposte: l.risposte, umore: l.umore, questionari: l.questionari || [], pagine: l.pagine || [],
     anagrafica: l.anagrafica || null,
+    comparse: l.comparse || [],
     codice_accesso: sessione.codice_accesso || "",
     feedback: l.feedback || ""
   });
@@ -3831,6 +3856,7 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
     fase_ = "fine"; salvaStato();
     // tempo totale sulla web app: dall'apertura del sito all'ultima risposta (pause comprese)
     const t0 = sessione.apertura || sessione.inizio;
+    segnaComparsa("fine");
     accodaLotto([], [], [{ pagina: "totale_web_app", tentativo: 1, inizio: t0, fine: sessione.fine,
                            durata_ms: Date.parse(sessione.fine) - Date.parse(t0), pagina_nascosta: "" }]);
     show("s-end");

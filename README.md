@@ -14,13 +14,14 @@ Versione della web app "Studio VAD" riservata a chi partecipa **in presenza**. L
 ## Fogli del Google Sheet
 
 Il foglio **anagrafica** contiene una riga per partecipante: `ricevuto`, `sessione`, `codice_id`, `eta`, `genere`, `genere_specifica`, `user_agent`, `versione`. La colonna `sessione` collega la riga a tutti gli altri fogli (`risposte`, `umore`, `voti_PANAS`, `voti_STAI-Y1`, `voti_BSI-18`, `questionari`, `tempi_storie`, `tempi_pagine`, `feedback`, `lotti`).
-I tempi del rilassamento e della schermata "Inizia l'esperimento" sono in `tempi_pagine` (pagine `rilassamento` e `inizio_esperimento`).
+Il foglio **comparse** registra l'istante di **comparsa** di ogni schermata (codice, età e genere, rilassamento, "Inizia l'esperimento", ogni questionario, spiegazione, frase di prova, ogni stato d'animo, ogni frase con `id_storia` e `n_frase`, avvisi, pause, schermata finale), in ora italiana al millisecondo; `n_schermata` è l'ordine di comparsa.
+Il foglio **rilassamento** ha le colonne `inizio_rilassamento` e `fine_rilassamento` (e `durata_ms`). Gli altri tempi di pagina (inizio e fine) sono in `tempi_pagine`.
 
 ## Messa online (da fare una volta)
 
 1. Nel Google Sheet **"Risposte studio VAD in presenza"**: *Estensioni → Apps Script*, incolla `Code.gs`, salva.
 2. *Distribuisci → Nuova distribuzione → App web* (Esegui come: Me; Chi può accedere: Chiunque). Copia l'URL che finisce con `/exec`.
-3. In `index.html` sostituisci `INCOLLA_QUI_URL_APPS_SCRIPT` con quell'URL, poi commit e push.
+3. L'URL è già inserito in `index.html` (`APPS_SCRIPT_URL`); se rifai la distribuzione con un nuovo URL, sostituiscilo lì, poi commit e push.
 4. Dopo ogni modifica a `Code.gs`: *Distribuisci → Gestisci distribuzioni → matita → Nuova versione → Distribuisci*.
 
 ## Accesso solo in presenza

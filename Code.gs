@@ -72,7 +72,7 @@
  * Versione: Nuova versione → Distribuisci (l'URL /exec resta lo stesso).
  */
 
-const VERSIONE_CODICE = "v12-presenza";
+const VERSIONE_CODICE = "v13-presenza";
 
 // ID del Google Sheet "Risposte studio VAD" (la parte dell'indirizzo tra /d/ e /edit).
 // Serve se lo script NON è stato creato da Estensioni → Apps Script dentro il foglio:
@@ -147,6 +147,15 @@ const INTESTAZIONE_FEEDBACK = ["ricevuto", "sessione", "commento", "user_agent",
 const NOME_FOGLIO_ANAGRAFICA = "anagrafica";
 const INTESTAZIONE_ANAGRAFICA = ["ricevuto", "sessione", "codice_id", "eta", "genere", "genere_specifica", "user_agent", "versione"];
 const GENERI_AMMESSI = ["maschio", "femmina", "altro"];
+
+// Istante di COMPARSA di ogni schermata (ogni frase, ogni stato d'animo, ogni questionario, ogni pagina):
+// una riga per comparsa, in ora italiana al millisecondo. n_schermata = ordine di comparsa nella sessione.
+const NOME_FOGLIO_COMPARSE = "comparse";
+const INTESTAZIONE_COMPARSE = ["ricevuto", "sessione", "n_schermata", "schermata", "dettaglio", "ordine_storia", "id_storia", "n_frase", "comparsa", "versione"];
+
+// Rilassamento: inizio e fine dei 3 minuti (ora italiana al millisecondo), una riga per partecipante
+const NOME_FOGLIO_RILASSAMENTO = "rilassamento";
+const INTESTAZIONE_RILASSAMENTO = ["ricevuto", "sessione", "inizio_rilassamento", "fine_rilassamento", "durata_ms", "pagina_nascosta", "versione"];
 
 // Il Google Sheet: quello a cui è collegato lo script, altrimenti quello con ID_FOGLIO.
 function ss_() {
@@ -254,7 +263,7 @@ function ora_(iso) {
 //  - colonne numeriche → numero semplice (pausa_s con un decimale)
 //  - tutte le altre → testo (le stringhe ISO e gli id non vengono più trasformati in date o numeri)
 const FORMATO_DATAORA = "dd/MM/yyyy HH:mm:ss";
-const RE_NUMERICHE = /^(ordine_storia|gruppo|tipo_storia|n_frase|valenza|arousal|dominanza|rt_.*_ms|n_cambi_.*|n_info|pagina_nascosta|durata_ms|tentativo|n_item|eta|n_frasi_votate|tempo_.*_ms|righe|righe_umore|item_.*)$/;
+const RE_NUMERICHE = /^(ordine_storia|gruppo|tipo_storia|n_frase|valenza|arousal|dominanza|rt_.*_ms|n_cambi_.*|n_info|pagina_nascosta|durata_ms|tentativo|n_item|eta|n_schermata|n_frasi_votate|tempo_.*_ms|righe|righe_umore|item_.*)$/;
 function formatoColonna_(nome) {
   if (nome === "ricevuto" || nome === "aggiornato") return FORMATO_DATAORA;
   if (nome === "pausa_s") return "0.0";
@@ -381,6 +390,8 @@ function doPost(e) {
     const umore = Array.isArray(d.umore) ? d.umore : [];
     const questionari = Array.isArray(d.questionari) ? d.questionari : [];
     const pagine = Array.isArray(d.pagine) ? d.pagine : [];
+    const comparse = Array.isArray(d.comparse) ? d.comparse : [];
+    if (comparse.length > 500) throw new Error("formato non valido (comparse)");
     if (risposte.length > 500) throw new Error("formato non valido");
     if (umore.length > 50) throw new Error("formato non valido (umore)");
     if (questionari.length > 10) throw new Error("formato non valido (questionari)");
@@ -396,7 +407,7 @@ function doPost(e) {
                      specifica: genere === "altro" ? testo_(String(d.anagrafica.genere_altro || "").trim(), 60) : "" };
     }
     const commento = testo_(typeof d.feedback === "string" ? d.feedback.trim() : "", 1500);
-    if (risposte.length === 0 && umore.length === 0 && questionari.length === 0 && pagine.length === 0 && !commento && !anagrafica) throw new Error("lotto vuoto");
+    if (risposte.length === 0 && umore.length === 0 && questionari.length === 0 && pagine.length === 0 && comparse.length === 0 && !commento && !anagrafica) throw new Error("lotto vuoto");
 
     // lotto già ricevuto? allora è un doppio invio: si conferma senza riscrivere
     const lotto = testo_(d.lotto, 100);
@@ -468,6 +479,17 @@ function doPost(e) {
 
     if (righe.length) scrivi_(foglio_(NOME_FOGLIO, INTESTAZIONE), righe, INTESTAZIONE);
     if (righePagine.length) scrivi_(foglio_(NOME_FOGLIO_PAGINE, INTESTAZIONE_PAGINE), righePagine, INTESTAZIONE_PAGINE);
+    // inizio e fine del rilassamento, con i nomi chiari delle due colonne
+    const righeRilassamento = pagine.filter(function (p) { return p && p.pagina === "rilassamento"; }).map(function (p) {
+      return [ora, sessione, ora_(p.inizio), ora_(p.fine), durataQuestionario_(p), numero_(p.pagina_nascosta), testo_(d.versione || "testi", 20)];
+    });
+    if (righeRilassamento.length) scrivi_(foglio_(NOME_FOGLIO_RILASSAMENTO, INTESTAZIONE_RILASSAMENTO), righeRilassamento, INTESTAZIONE_RILASSAMENTO);
+    // comparsa di ogni schermata
+    const righeComparse = comparse.map(function (c) {
+      return [ora, sessione, numero_(c && c.n), testo_(c && c.schermata, 40), testo_(c && c.dettaglio, 60), numero_(c && c.ordine_storia),
+              testo_(c && c.id_storia, 100), numero_(c && c.n_frase), ora_(c && c.comparsa), testo_(d.versione || "testi", 20)];
+    });
+    if (righeComparse.length) scrivi_(foglio_(NOME_FOGLIO_COMPARSE, INTESTAZIONE_COMPARSE), righeComparse, INTESTAZIONE_COMPARSE);
     if (anagrafica) {
       scrivi_(foglio_(NOME_FOGLIO_ANAGRAFICA, INTESTAZIONE_ANAGRAFICA),
               [[ora, sessione, anagrafica.codice, anagrafica.eta, anagrafica.genere, anagrafica.specifica, testo_(d.user_agent, 300), testo_(d.versione || "testi", 20)]],
@@ -534,7 +556,7 @@ function doGet() {
     foglio = ss.getName();
     const voti = ss.getSheets().map(function (sh) { return sh.getName(); })
                    .filter(function (n) { return n.indexOf(PREFISSO_VOTI) === 0; });
-    [NOME_FOGLIO, NOME_FOGLIO_ANAGRAFICA, NOME_FOGLIO_UMORE, NOME_FOGLIO_TEMPI, NOME_FOGLIO_PAGINE, NOME_FOGLIO_QUEST, NOME_FOGLIO_FEEDBACK].concat(voti, [NOME_FOGLIO_LOTTI])
+    [NOME_FOGLIO, NOME_FOGLIO_ANAGRAFICA, NOME_FOGLIO_COMPARSE, NOME_FOGLIO_RILASSAMENTO, NOME_FOGLIO_UMORE, NOME_FOGLIO_TEMPI, NOME_FOGLIO_PAGINE, NOME_FOGLIO_QUEST, NOME_FOGLIO_FEEDBACK].concat(voti, [NOME_FOGLIO_LOTTI])
       .forEach(function (n) {
         const sh = ss.getSheetByName(n);
         righe[n] = sh ? Math.max(sh.getLastRow() - 1, 0) : "non ancora creato";
