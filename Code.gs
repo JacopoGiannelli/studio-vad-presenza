@@ -1,6 +1,6 @@
 /**
  * Apps Script che riceve le risposte della web app VAD e le scrive nel Google Sheet.
- * Versione del codice: v12 (come v11 + foglio "anagrafica" con età e genere, pagina prima dei questionari). v11 (come v10 + foglio "feedback" con il commento facoltativo della schermata finale). Storia: v10 (90 storie in 6 gruppi, DUE scale (valenza e arousal) o TRE con la dominanza (versione "testi_dom"),
+ * VERSIONE IN PRESENZA. Versione del codice: v2 (v1 = prima versione in presenza: codice personale, accesso con codice, fogli "anagrafica" e "voti_*"; v2 = aggiunge i fogli "comparse" (istante di comparsa di ogni schermata) e "rilassamento" (inizio e fine)). Derivata dalla web app online (sue versioni: v12 (come v11 + foglio "anagrafica" con età e genere, pagina prima dei questionari). v11 (come v10 + foglio "feedback" con il commento facoltativo della schermata finale). Storia: v10 (90 storie in 6 gruppi, DUE scale (valenza e arousal) o TRE con la dominanza (versione "testi_dom"),
  * senza dominanza; voto modificabile finché non sono state date entrambe le risposte, con conteggio
  * e istanti dei cambi di voto; tempi per voto e ordine dei voti, tempo totale per storia,
  * questionari PANAS / STAI / BSI-18, tempo sulle pagine e tempo totale; lotti per storia, tempi_storie aggiornato una volta per lotto; colonne della dominanza in fondo a risposte e umore) – v10.
@@ -72,7 +72,7 @@
  * Versione: Nuova versione → Distribuisci (l'URL /exec resta lo stesso).
  */
 
-const VERSIONE_CODICE = "v13-presenza";
+const VERSIONE_CODICE = "v2";
 
 // ID del Google Sheet "Risposte studio VAD" (la parte dell'indirizzo tra /d/ e /edit).
 // Serve se lo script NON è stato creato da Estensioni → Apps Script dentro il foglio:
