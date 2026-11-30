@@ -1,6 +1,6 @@
 /**
  * Apps Script che riceve le risposte della web app VAD e le scrive nel Google Sheet.
- * VERSIONE IN PRESENZA. Versione del codice: v2 (v1 = prima versione in presenza: codice personale, accesso con codice, fogli "anagrafica" e "voti_*"; v2 = aggiunge i fogli "comparse" (istante di comparsa di ogni schermata) e "rilassamento" (inizio e fine)). Derivata dalla web app online (sue versioni: v12 (come v11 + foglio "anagrafica" con età e genere, pagina prima dei questionari). v11 (come v10 + foglio "feedback" con il commento facoltativo della schermata finale). Storia: v10 (90 storie in 6 gruppi, DUE scale (valenza e arousal) o TRE con la dominanza (versione "testi_dom"),
+ * VERSIONE IN PRESENZA. Versione del codice: v2 (v1 = prima versione in presenza: codice personale, fogli "anagrafica" e "voti_*"; v2 = aggiunge i fogli "comparse" (istante di comparsa di ogni schermata) e "rilassamento" (inizio e fine)). Derivata dalla web app online (sue versioni: v12 (come v11 + foglio "anagrafica" con età e genere, pagina prima dei questionari). v11 (come v10 + foglio "feedback" con il commento facoltativo della schermata finale). Storia: v10 (90 storie in 6 gruppi, DUE scale (valenza e arousal) o TRE con la dominanza (versione "testi_dom"),
  * senza dominanza; voto modificabile finché non sono state date entrambe le risposte, con conteggio
  * e istanti dei cambi di voto; tempi per voto e ordine dei voti, tempo totale per storia,
  * questionari PANAS / STAI / BSI-18, tempo sulle pagine e tempo totale; lotti per storia, tempi_storie aggiornato una volta per lotto; colonne della dominanza in fondo a risposte e umore) – v10.
@@ -77,11 +77,6 @@ const VERSIONE_CODICE = "v2";
 // ID del Google Sheet "Risposte studio VAD" (la parte dell'indirizzo tra /d/ e /edit).
 // Serve se lo script NON è stato creato da Estensioni → Apps Script dentro il foglio:
 // in quel caso getActiveSpreadsheet() non trova niente e si apre il foglio con questo ID.
-// Accesso SOLO IN PRESENZA: la web app manda con ogni invio il codice di accesso che lo sperimentatore comunica
-// a voce; chi non lo conosce non riesce a scrivere nel foglio. Deve coincidere con quello da cui è stato calcolato
-// HASH_ACCESSO in index.html (vedi README per cambiarlo).
-const CODICE_ACCESSO = "PISA2026";
-
 const ID_FOGLIO = "1z2mCPedDSPK9cT221mxeBxNNkpdrFaTdT5ej5ok9BHw";
 
 // Misure di risposta (stessi nomi usati dalla web app): numeri, più l'ordine dei voti (testo)
@@ -385,7 +380,6 @@ function doPost(e) {
     lock.waitLock(20000);
     const d = JSON.parse(e.postData.contents);
     if (!d || typeof d !== "object") throw new Error("formato non valido");
-    if (String(d.codice_accesso || "") !== CODICE_ACCESSO) throw new Error("codice di accesso non valido");
     const risposte = Array.isArray(d.risposte) ? d.risposte : [];
     const umore = Array.isArray(d.umore) ? d.umore : [];
     const questionari = Array.isArray(d.questionari) ? d.questionari : [];

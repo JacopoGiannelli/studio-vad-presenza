@@ -2212,10 +2212,6 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
         <label for="id-codice"><b>Il tuo codice</b></label>
         <input class="an-campo" id="id-codice" type="text" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Per esempio MB011950">
       </div>
-      <div style="display:grid;gap:6px">
-        <label for="id-accesso"><b>Codice di accesso</b> <span class="note">(te lo comunica lo sperimentatore)</span></label>
-        <input class="an-campo" id="id-accesso" type="password" maxlength="40" autocomplete="off" spellcheck="false">
-      </div>
     </section>
 
     <section class="block riprendi" id="riprendi" hidden>
@@ -2466,8 +2462,6 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
   // Incolla qui l'URL della web app di Apps Script (finisce con /exec),
   // ottenuto al passo "Distribuisci" della guida.
   const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyTsQIHx8Ni7Il23PE00eipWbHgneDNQye58Jt_5iTzWK5J-RqMZ_nxhCl-9AKIoZb0ow/exec";
-  // Accesso solo in presenza: SHA-256 del codice di accesso che lo sperimentatore comunica a voce (vedi README per cambiarlo)
-  const HASH_ACCESSO = "8629326acfe6ca68f5dc5fe491acd4d4a2a364c78d656a28d15b6b8fcfa64652";
   const T_RILASSAMENTO_MS = 3 * 60 * 1000;   // durata della schermata di rilassamento
   // ============================================================
   const VERSIONE = "presenza";   // "testi" = solo testo, "immagini" = testo + immagine per frase
@@ -3199,23 +3193,15 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
     segnaComparsa("riscontro_prova");
     inizioPagina("riscontro_prova");
   }
-  async function sha256(t) {
-    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
-    return Array.from(new Uint8Array(buf)).map(x => x.toString(16).padStart(2, "0")).join("");
-  }
-  $("b-start").addEventListener("click", async () => {
+  $("b-start").addEventListener("click", () => {
     bloccaVerticale();                                 // Android: schermo intero e verticale bloccato
     if (POOL.length === 0) { $("pool-info").textContent = "Nessuna storia caricata nel dataset."; return; }
     const info = $("pool-info");
     const codice = $("id-codice").value.replace(/\s+/g, "").toUpperCase();
-    const accesso = $("id-accesso").value.trim();
     if (!/^[A-Z0-9]{4,20}$/.test(codice)) { info.textContent = "Scrivi il tuo codice (da 4 a 20 lettere o numeri, senza spazi)."; $("id-codice").focus(); return; }
-    let ok = true;
-    try { ok = (await sha256(accesso)) === HASH_ACCESSO; } catch (e) { ok = accesso.length > 0; }   // senza crypto.subtle controlla solo il server
-    if (!ok) { info.textContent = "Codice di accesso non corretto."; $("id-accesso").focus(); return; }
     info.textContent = "";
     $("id-codice").value = codice;
-    sessione.codice_id = codice; sessione.codice_accesso = accesso;
+    sessione.codice_id = codice;
     segnaComparsa("codice", "", null, T_APERTURA);       // la prima pagina compare all'apertura del sito
     avviaQuestionari();
     sessione.apertura = T_APERTURA;                    // inizio del tempo totale sulla web app
@@ -3425,7 +3411,6 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
     risposte: l.risposte, umore: l.umore, questionari: l.questionari || [], pagine: l.pagine || [],
     anagrafica: l.anagrafica || null,
     comparse: l.comparse || [],
-    codice_accesso: sessione.codice_accesso || "",
     feedback: l.feedback || ""
   });
   async function inviaLotto(l) {
