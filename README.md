@@ -1,6 +1,6 @@
 # Studio VAD – versione in presenza
 
-Versione della web app "Studio VAD" riservata a chi partecipa **in presenza**. Le storie (6, una per gruppo IDEST) e le scale SAM (valenza e arousal) sono quelle della versione online; il questionario è solo il **PANAS**.
+Versione della web app "Studio VAD" riservata a chi partecipa **in presenza**. Le storie (6, una per gruppo IDEST) e le scale SAM (valenza e arousal) sono quelle della versione online; i questionari sono tre: **PANAS, STAI-Y1 e BSI-18**.
 
 ## Percorso del partecipante
 
@@ -8,12 +8,12 @@ Versione della web app "Studio VAD" riservata a chi partecipa **in presenza**. L
 2. **Rilassamento**: schermata "Rilassati" che dura 3 minuti e poi cambia da sola.
 3. **"Siamo pronti"** con il pulsante *Inizia l'esperimento*.
 4. **Età e genere** (maschio / femmina / altro, con specifica facoltativa).
-5. **PANAS**.
+5. **PANAS, STAI-Y1 e BSI-18** (uno per pagina).
 6. Spiegazione, frase di prova, storie con le scale SAM, stato d'animo, schermata finale (come nella versione online).
 
 ## Fogli del Google Sheet
 
-Il foglio **anagrafica** contiene una riga per partecipante: `ricevuto`, `sessione`, `codice_id`, `eta`, `genere`, `genere_specifica`, `user_agent`, `versione`. La colonna `sessione` collega la riga a tutti gli altri fogli (`risposte`, `umore`, `voti_PANAS`, `questionari`, `tempi_storie`, `tempi_pagine`, `feedback`, `lotti`).
+Il foglio **anagrafica** contiene una riga per partecipante: `ricevuto`, `sessione`, `codice_id`, `eta`, `genere`, `genere_specifica`, `user_agent`, `versione`. La colonna `sessione` collega la riga a tutti gli altri fogli (`risposte`, `umore`, `voti_PANAS`, `voti_STAI-Y1`, `voti_BSI-18`, `questionari`, `tempi_storie`, `tempi_pagine`, `feedback`, `lotti`).
 I tempi del rilassamento e della schermata "Inizia l'esperimento" sono in `tempi_pagine` (pagine `rilassamento` e `inizio_esperimento`).
 
 ## Messa online (da fare una volta)
