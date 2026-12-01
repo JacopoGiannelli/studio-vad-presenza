@@ -46,9 +46,9 @@
 }
 
 * { box-sizing: border-box; }
-html, body { background: var(--bg); color: var(--fg); }
+html, body { background: var(--bg); color: var(--fg); min-height: 100vh; min-height: 100dvh; }
 body { font-family: var(--font-ui); font-size: 16px; line-height: 1.55; }
-.wrap { max-width: 44rem; margin: 0 auto; padding-inline: 16px; padding-block: 32px 64px; display: grid; gap: 28px; }
+.wrap { max-width: none; width: 100%; margin: 0; padding-inline: clamp(16px, 4vw, 56px); padding-block: 32px 64px; display: grid; gap: 28px; }
 /* un .wrap dentro il <main> è un elemento della griglia con margini automatici: senza width si restringerebbe
    alla larghezza del contenuto (frase corta → colonne e figure SAM piccole) */
 .wrap .wrap { width: 100%; }
@@ -58,9 +58,9 @@ h1 { font-size: clamp(1.7rem, 4vw, 2.2rem); }
 h2 { font-size: 1.25rem; }
 p { margin: 0; }
 .eyebrow { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-.lead { color: var(--muted); font-size: 1.05rem; max-width: 62ch; }
+.lead { color: var(--muted); font-size: 1.05rem; max-width: none; }
 /* istruzioni dell'introduzione: cosa descrivere dopo ogni frase */
-.istruzioni { display: grid; gap: 8px; max-width: 70ch; font-size: 1rem; line-height: 1.55; }
+.istruzioni { display: grid; gap: 8px; max-width: none; font-size: 1rem; line-height: 1.55; }
 .istruzioni ul { margin: 0; padding-left: 1.3rem; display: grid; gap: 4px; }
 /* riquadro per riprendere una sessione interrotta */
 .riprendi { background: var(--surface); border: 1px solid var(--accent); border-radius: 10px; padding: 14px 16px; gap: 10px; }
@@ -2498,9 +2498,9 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
   // intero si può chiedere solo in risposta a un tocco: per questo si chiama dai pulsanti.
   // Su iPhone (e se il browser rifiuta) non succede niente: resta l'avviso qui sopra.
   function bloccaVerticale() {
-    if (!window.matchMedia("(pointer: coarse)").matches) return;      // solo telefoni e tablet
+    const tocco = window.matchMedia("(pointer: coarse)").matches;     // orientamento bloccato solo su telefoni e tablet
     const el = document.documentElement;
-    const blocca = () => { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock("portrait").catch(() => {}); } catch (e) {} };
+    const blocca = () => { try { if (tocco && screen.orientation && screen.orientation.lock) screen.orientation.lock("portrait").catch(() => {}); } catch (e) {} };
     try {
       if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen({ navigationUI: "hide" }).then(blocca, () => {});
       else blocca();
@@ -3863,6 +3863,7 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
   // Dopo ogni voto si salva tutto ciò che serve per ripartire: storie estratte, risposte,
   // punto raggiunto e coda di invio. Riaprendo la pagina dallo stesso browser si riparte da lì.
   function salvaStato() {
+    return;   // sessione non legata al dispositivo: niente più salvataggio nel browser
     try {
       localStorage.setItem(CHIAVE_STATO, JSON.stringify({
         salvato: new Date().toISOString(), sessione, idx, fidx, fatte, totFrasi,
@@ -3899,7 +3900,8 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
   }
 
   // all'apertura: se c'è una sessione non finita si propone di riprenderla
-  const stato0 = leggiStato();
+  cancellaStato();                                   // sessione non legata al dispositivo: ogni apertura riparte da zero
+  const stato0 = null;
   if (stato0) {
     if (stato0.fase === "fine") riprendi(stato0);    // finita ma non ancora tutta inviata
     else {
