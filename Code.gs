@@ -72,7 +72,7 @@
  * Versione: Nuova versione → Distribuisci (l'URL /exec resta lo stesso).
  */
 
-const VERSIONE_CODICE = "v2";
+const VERSIONE_CODICE = "v3";
 
 // ID del Google Sheet "Risposte studio VAD" (la parte dell'indirizzo tra /d/ e /edit).
 // Serve se lo script NON è stato creato da Estensioni → Apps Script dentro il foglio:
@@ -80,14 +80,14 @@ const VERSIONE_CODICE = "v2";
 const ID_FOGLIO = "1z2mCPedDSPK9cT221mxeBxNNkpdrFaTdT5ej5ok9BHw";
 
 // Misure di risposta (stessi nomi usati dalla web app): numeri, più l'ordine dei voti (testo)
-const COLONNE_MISURE = ["rt_valenza_ms", "rt_arousal_ms", "n_info", "pagina_nascosta"];
+const COLONNE_MISURE = ["rt_valenza_ms", "rt_arousal_ms", "pagina_nascosta"];
 const COLONNA_ORDINE = "ordine_voti";
 // Momento ESATTO del (primo) tocco su ogni omino. La web app lo manda in UTC (es. 2026-11-03T14:35:07.412Z);
 // qui viene convertito in ORA ITALIANA (es. 2026-11-03 15:35:07.412), come tutti gli altri orari del foglio.
-const COLONNE_TS = ["ts_valenza", "ts_arousal"];
+const COLONNE_TS = ["ts_comparsa", "ts_valenza", "ts_arousal"];
 // Cambi di voto della SOLA valenza: quante volte è stato cambiato (numero) e il momento di ognuno
 // in millisecondi dalla comparsa della schermata, come rt_*_ms (testo, separati da " ; ")
-const COLONNE_CAMBI = ["n_cambi_valenza", "t_cambi_valenza_ms"];
+const COLONNE_CAMBI = ["n_cambi_valenza", "ts_cambi_valenza"];
 // Dominanza (solo per la versione della web app con tre scale, "testi_dom"): colonne IN FONDO ai fogli
 // "risposte" e "umore", vuote per la versione con due scale. Il voto, il tempo del primo tocco e l'istante del tocco.
 const COLONNE_DOM = ["dominanza", "rt_dominanza_ms", "ts_dominanza"];
@@ -96,7 +96,7 @@ const NOME_FOGLIO = "risposte";
 const INTESTAZIONE = [
   "ricevuto", "sessione", "inizio", "fine", "ordine_storia", "id_storia", "gruppo", "tipo_storia",
   "n_frase", "frase", "valenza", "arousal"
-].concat(COLONNE_MISURE, [COLONNA_ORDINE], COLONNE_TS, COLONNE_CAMBI, ["user_agent", "versione", "immagine"], COLONNE_DOM);
+].concat(COLONNE_MISURE, COLONNE_TS, COLONNE_CAMBI, ["user_agent"]);
 
 // Registro dei lotti già scritti (serve a scartare gli invii doppi)
 const NOME_FOGLIO_LOTTI = "lotti";
@@ -107,7 +107,7 @@ const NOME_FOGLIO_UMORE = "umore";
 const INTESTAZIONE_UMORE = [
   "ricevuto", "sessione", "momento", "ordine_storia", "id_storia_precedente",
   "id_storia_successiva", "pausa_s", "valenza", "arousal"
-].concat(COLONNE_MISURE, [COLONNA_ORDINE], COLONNE_TS, COLONNE_CAMBI, ["user_agent", "versione"], COLONNE_DOM);
+].concat(COLONNE_MISURE, COLONNE_TS, COLONNE_CAMBI, ["user_agent"]);
 
 // Tempo totale per storia: una riga per (sessione, storia), aggiornata a ogni frase.
 // "chiave" = sessione|ordine_storia, serve allo script per ritrovare la riga da aggiornare.
@@ -235,11 +235,11 @@ function dom_(r) {
 // Cambi di voto della valenza: numero di cambi (0 se nessuno) e momento di ognuno in ms dalla
 // comparsa della schermata, separati da " ; " (es. "2519 ; 3400"). La web app manda già il testo pronto.
 function cambi_(r) {
-  let elenco = r && r.t_cambi_valenza_ms;
+  let elenco = r && r.ts_cambi_valenza;
   if (!Array.isArray(elenco)) elenco = (elenco === undefined || elenco === null || elenco === "") ? [] : String(elenco).split(";");
-  const tempi = elenco.map(function (x) { return numero_(String(x).trim()); }).filter(function (x) { return x !== ""; });
+  const istanti = elenco.map(function (x) { return ora_(String(x).trim()); }).filter(function (x) { return x !== ""; });
   const n = numero_(r && r.n_cambi_valenza);
-  return [n === "" ? tempi.length : n, tempi.join(" ; ")];
+  return [n === "" ? istanti.length : n, istanti.join(" ; ")];
 }
 // Istante ISO (UTC, come lo manda la web app) → ora italiana "2026-11-03 15:35:07.412" (gestisce da sola ora legale/solare).
 // Se il testo non è una data valida resta com'è.
@@ -428,13 +428,9 @@ function doPost(e) {
         testo_(r.frase, 2000),
         valenza_(r.valenza),
         scala5_(r.arousal)
-      ].concat(misure_(r), [
-        testo_(r[COLONNA_ORDINE], 20)
-      ], istanti_(r), cambi_(r), [
-        testo_(d.user_agent, 300),
-        testo_(d.versione || "testi", 20),
-        testo_(r.immagine, 200)
-      ], dom_(r));
+      ].concat(misure_(r), istanti_(r), cambi_(r), [
+        testo_(d.user_agent, 300)
+      ]);
     });
     const righeUmore = umore.map(function (u) {
       return [
@@ -447,12 +443,9 @@ function doPost(e) {
         Number(u.pausa_s) || 0,
         valenza_(u.valenza),
         scala5_(u.arousal)
-      ].concat(misure_(u), [
-        testo_(u[COLONNA_ORDINE], 20)
-      ], istanti_(u), cambi_(u), [
-        testo_(d.user_agent, 300),
-        testo_(d.versione || "testi", 20)
-      ], dom_(u));
+      ].concat(misure_(u), istanti_(u), cambi_(u), [
+        testo_(d.user_agent, 300)
+      ]);
     });
     const righeQuest = [], votiQuest = [];
     questionari.forEach(function (q) {

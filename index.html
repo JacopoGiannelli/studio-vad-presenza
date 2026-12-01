@@ -2644,18 +2644,18 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
     // attivo = ms accumulati con la schermata visibile; dal = istante in cui il cronometro è ripartito;
     // ultimo = tempo del voto precedente (da lì parte il tempo del voto successivo)
     misura = { n_info: 0, nascosta: inPausaSchermo() ? 1 : 0, attivo: 0, dal: inPausaSchermo() ? null : performance.now(),
-               ultimo: 0, ordine: [], rt: {}, ts: {}, cambi: [] };
+               ultimo: 0, ordine: [], rt: {}, ts: {}, cambi: [], comparsa: new Date().toISOString() };
   }
   function tempoSchermata() { return misura.attivo + (misura.dal != null ? performance.now() - misura.dal : 0); }
   const SIGLA = { valenza: "V", arousal: "A" };
   function campiMisura() {
     const o = {};
     for (const d of DIMENSIONI) o["rt_" + d + "_ms"] = misura.rt[d] == null ? "" : misura.rt[d];
+    o.ts_comparsa = misura.comparsa;                                 // momento esatto in cui compare la schermata (frase)
     for (const d of DIMENSIONI) o["ts_" + d] = misura.ts[d] || "";   // momento esatto del primo tocco su ogni omino
-    o.n_cambi_valenza = misura.cambi.length;                         // cambi di voto della valenza: quanti e quando (ms)
-    o.t_cambi_valenza_ms = misura.cambi.join(" ; ");
-    o.n_info = misura.n_info; o.pagina_nascosta = misura.nascosta;
-    o.ordine_voti = misura.ordine.map(d => SIGLA[d]).join("-");
+    o.n_cambi_valenza = misura.cambi.length;                         // cambi di voto della valenza: quanti e quando (istante esatto)
+    o.ts_cambi_valenza = misura.cambi;
+    o.pagina_nascosta = misura.nascosta;
     return o;
   }
   // pagina nascosta (altra scheda o app) o telefono in orizzontale (avviso a tutto schermo): si segna
@@ -2756,7 +2756,11 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
     const adesso = new Date().toISOString();         // istante ESATTO del tocco (UTC, al millisecondo)
     if (votoCorrente[dim]) {                          // scala già votata: è un CAMBIO di voto
       if (votoCorrente[dim] === e.target) return;
-      if (misura && dim === "valenza") misura.cambi.push(Math.round(tempoSchermata()));   // ms dalla comparsa della schermata
+      if (dim !== "valenza") {                        // l'arousal non si può cambiare dopo il primo tocco
+        if (!votoCorrente[dim].checked) votoCorrente[dim].checked = true;
+        return;
+      }
+      if (misura) misura.cambi.push(adesso);          // istante esatto di ogni cambio del voto di valenza
     } else if (misura && misura.rt[dim] == null) {   // primo voto di questa scala
       const t = tempoSchermata();
       misura.rt[dim] = Math.round(t - misura.ultimo);
@@ -2936,7 +2940,7 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
       $("story-text").scrollIntoView({ block: "start", behavior: piano ? "auto" : "smooth" });
     }
     tStart = performance.now();
-    segnaComparsa("frase", "", { ordine_storia: idx + 1, id_storia: s.id, n_frase: fidx + 1 });
+    segnaComparsa("frase", "", { ordine_storia: idx + 1, id_storia: s.id, n_frase: fidx + 1 }, misura.comparsa);
     fase_ = "frase"; salvaStato();
   }
 
@@ -3250,7 +3254,7 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
     nuovaMisura();
     mostraScale();
     tStart = performance.now();
-    segnaComparsa("umore", idx === 0 ? "inizio" : idx < n ? "dopo_pausa" : "fine", { ordine_storia: idx < n ? idx + 1 : "" });
+    segnaComparsa("umore", idx === 0 ? "inizio" : idx < n ? "dopo_pausa" : "fine", { ordine_storia: idx < n ? idx + 1 : "" }, misura.comparsa);
     fase_ = "umore"; salvaStato();
   }
 
