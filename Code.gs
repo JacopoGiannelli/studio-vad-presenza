@@ -72,7 +72,7 @@
  * Versione: Nuova versione → Distribuisci (l'URL /exec resta lo stesso).
  */
 
-const VERSIONE_CODICE = "v4";
+const VERSIONE_CODICE = "v5";
 
 // ID del Google Sheet "Risposte studio VAD" (la parte dell'indirizzo tra /d/ e /edit).
 // Serve se lo script NON è stato creato da Estensioni → Apps Script dentro il foglio:
@@ -247,7 +247,7 @@ function ora_(iso) {
   if (iso === undefined || iso === null || iso === "") return "";
   const d = new Date(iso);
   if (isNaN(d.getTime())) return testo_(iso, 40);
-  return Utilities.formatDate(d, "Europe/Rome", "yyyy-MM-dd HH:mm:ss.SSS");
+  return d.getTime();   // tempo Unix in MILLISECONDI (es. 1764601283818), uguale in ogni fuso orario
 }
 
 // ---------- formati delle celle ----------
@@ -258,7 +258,7 @@ function ora_(iso) {
 //  - colonne numeriche → numero semplice (pausa_s con un decimale)
 //  - tutte le altre → testo (le stringhe ISO e gli id non vengono più trasformati in date o numeri)
 const FORMATO_DATAORA = "dd/MM/yyyy HH:mm:ss";
-const RE_NUMERICHE = /^(ordine_storia|gruppo|tipo_storia|n_frase|valenza|arousal|dominanza|rt_.*_ms|n_cambi_.*|n_info|pagina_nascosta|durata_ms|tentativo|n_item|eta|n_schermata|n_frasi_votate|tempo_.*_ms|righe|righe_umore|item_.*)$/;
+const RE_NUMERICHE = /^(inizio|fine|comparsa|inizio_rilassamento|fine_rilassamento|ts_comparsa|ts_valenza|ts_arousal|ts_dominanza|ordine_storia|gruppo|tipo_storia|n_frase|valenza|arousal|dominanza|rt_.*_ms|n_cambi_.*|n_info|pagina_nascosta|durata_ms|tentativo|n_item|eta|n_schermata|n_frasi_votate|tempo_.*_ms|righe|righe_umore|item_.*)$/;
 function formatoColonna_(nome) {
   if (nome === "ricevuto" || nome === "aggiornato") return FORMATO_DATAORA;
   if (nome === "pausa_s") return "0.0";
