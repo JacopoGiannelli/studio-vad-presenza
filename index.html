@@ -3272,7 +3272,7 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
       ...campiMisura()
     });
     // lo stato d'animo non parte da solo: viaggia con il lotto della storia che segue (meno invii al foglio)
-    if (idx < n) { fidx = 0; mostraAvviso(); }       // dopo ogni stato d'animo: schermata con pulsante, poi la prima frase
+    if (idx < n) { fidx = 0; show("s-story"); renderFrase(); }   // dopo ogni stato d'animo si passa subito alla prima frase (niente pagina di avviso)
     else concludi();
   }
 
