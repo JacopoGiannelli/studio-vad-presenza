@@ -2223,6 +2223,7 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
 
     <div class="row" id="riga-inizia">
       <button class="btn" id="b-start" type="button">Continua</button>
+      <button class="btn" id="b-copia-start" type="button">Copia e vai avanti</button>
       <span class="note" id="pool-info"></span>
     </div>
 
@@ -3193,8 +3194,21 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
     segnaComparsa("riscontro_prova");
     inizioPagina("riscontro_prova");
   }
+  // "Copia e vai avanti": copia il codice negli appunti (come Ctrl+C) e prosegue come "Continua"
+  $("b-copia-start").addEventListener("click", () => {
+    const codice = $("id-codice").value.replace(/\s+/g, "").toUpperCase();
+    if (/^[A-Z0-9]{4,20}$/.test(codice)) {
+      try { navigator.clipboard.writeText(codice).catch(() => {}); } catch (e) {}
+      try {                                            // alternativa dove la Clipboard API non c'è
+        const t = document.createElement("textarea");
+        t.value = codice; t.style.position = "fixed"; t.style.opacity = "0";
+        document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove();
+      } catch (e) {}
+    }
+    $("b-start").click();                              // se il codice non è valido, compare il solito avviso
+  });
   $("b-start").addEventListener("click", () => {
-    bloccaVerticale();                                 // Android: schermo intero e verticale bloccato
+    bloccaVerticale();                               // Android: schermo intero e verticale bloccato
     if (POOL.length === 0) { $("pool-info").textContent = "Nessuna storia caricata nel dataset."; return; }
     const info = $("pool-info");
     const codice = $("id-codice").value.replace(/\s+/g, "").toUpperCase();
