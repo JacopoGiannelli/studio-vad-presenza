@@ -3194,16 +3194,19 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
     inizioPagina("riscontro_prova");
   }
   // copia il codice negli appunti (come Ctrl+C)
+  // Va chiamata PRIMA dello schermo intero e dentro il clic: il passaggio a schermo intero può far
+  // rifiutare la scrittura negli appunti. Prima si seleziona il campo e si copia in modo sincrono
+  // (funziona ovunque), poi si riprova con la Clipboard API.
   function copiaNegliAppunti(testo) {
+    const campo = $("id-codice");
+    try { campo.focus(); campo.select(); campo.setSelectionRange(0, testo.length); document.execCommand("copy"); } catch (e) {}
     try { navigator.clipboard.writeText(testo).catch(() => {}); } catch (e) {}
-    try {                                              // alternativa dove la Clipboard API non c'è
-      const t = document.createElement("textarea");
-      t.value = testo; t.style.position = "fixed"; t.style.opacity = "0";
-      document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove();
-    } catch (e) {}
+    try { campo.setSelectionRange(testo.length, testo.length); } catch (e) {}
   }
   $("b-start").addEventListener("click", () => {
-    bloccaVerticale();                               // Android: schermo intero e verticale bloccato
+    const codiceDaCopiare = $("id-codice").value.replace(/\s+/g, "").toUpperCase();
+    if (/^[A-Z0-9]{4,20}$/.test(codiceDaCopiare)) { $("id-codice").value = codiceDaCopiare; copiaNegliAppunti(codiceDaCopiare); }
+    bloccaVerticale();                               // schermo intero (e su Android verticale bloccato)
     if (POOL.length === 0) { $("pool-info").textContent = "Nessuna storia caricata nel dataset."; return; }
     const info = $("pool-info");
     const codice = $("id-codice").value.replace(/\s+/g, "").toUpperCase();
@@ -3211,7 +3214,6 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
     info.textContent = "";
     $("id-codice").value = codice;
     sessione.codice_id = codice;
-    copiaNegliAppunti(codice);                         // "Continua" copia anche il codice negli appunti
     segnaComparsa("codice", "", null, T_APERTURA);       // la prima pagina compare all'apertura del sito
     avviaQuestionari();
     sessione.apertura = T_APERTURA;                    // inizio del tempo totale sulla web app
