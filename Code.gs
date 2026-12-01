@@ -72,7 +72,7 @@
  * Versione: Nuova versione → Distribuisci (l'URL /exec resta lo stesso).
  */
 
-const VERSIONE_CODICE = "v3";
+const VERSIONE_CODICE = "v4";
 
 // ID del Google Sheet "Risposte studio VAD" (la parte dell'indirizzo tra /d/ e /edit).
 // Serve se lo script NON è stato creato da Estensioni → Apps Script dentro il foglio:
@@ -457,15 +457,8 @@ function doPost(e) {
       votiQuest.push({ nome: nome, item: item });
     });
 
-    // tempi delle pagine (durata: quella misurata dalla web app, altrimenti fine − inizio)
-    const righePagine = pagine.map(function (p) {
-      return [ora, sessione, testo_(p && p.pagina, 40), numero_(p && p.tentativo), ora_(p && p.inizio),
-              ora_(p && p.fine), durataQuestionario_(p || {}), numero_(p && p.pagina_nascosta),
-              testo_(d.user_agent, 300), testo_(d.versione || "testi", 20)];
-    });
-
     if (righe.length) scrivi_(foglio_(NOME_FOGLIO, INTESTAZIONE), righe, INTESTAZIONE);
-    if (righePagine.length) scrivi_(foglio_(NOME_FOGLIO_PAGINE, INTESTAZIONE_PAGINE), righePagine, INTESTAZIONE_PAGINE);
+    // (il foglio "tempi_pagine" non esiste più: "pagine" serve solo per inizio e fine del rilassamento)
     // inizio e fine del rilassamento, con i nomi chiari delle due colonne
     const righeRilassamento = pagine.filter(function (p) { return p && p.pagina === "rilassamento"; }).map(function (p) {
       return [ora, sessione, ora_(p.inizio), ora_(p.fine), durataQuestionario_(p), numero_(p.pagina_nascosta), testo_(d.versione || "testi", 20)];
@@ -492,41 +485,13 @@ function doPost(e) {
       votiQuest.forEach(function (q) { scriviVoti_(ora, sessione, q.nome, q.item); });
     }
 
-    // tempo per storia: stato d'animo PRIMA della storia + tutte le sue frasi.
-    // I tempi si sommano in memoria per storia e il foglio si aggiorna UNA volta per storia
-    // (prima era una ricerca e una scrittura per ogni frase: con una storia intera in un lotto era lentissimo).
-    if (righe.length || righeUmore.length) {
-      const perStoria = {};
-      const agg = function (ordine) { return perStoria[ordine] || (perStoria[ordine] = { umore_ms: 0, frasi_ms: 0, n_frasi: 0 }); };
-      umore.forEach(function (u) {
-        const ordine = Number(u.ordine_storia);
-        if (!ordine || u.momento === "fine") return;          // lo stato d'animo finale non è di nessuna storia
-        const a = agg(ordine);
-        a.id_storia = testo_(u.id_storia_successiva, 100);
-        a.umore_ms += zero_(u.rt_valenza_ms) + zero_(u.rt_arousal_ms) + zero_(u.rt_dominanza_ms);
-      });
-      risposte.forEach(function (r) {
-        const ordine = Number(r.ordine);
-        if (!ordine) return;
-        const a = agg(ordine);
-        a.id_storia = testo_(r.id_storia, 100); a.gruppo = numero_(r.gruppo); a.tipo_storia = numero_(r.tipo_storia);
-        a.n_frasi += 1;
-        a.frasi_ms += zero_(r.rt_valenza_ms) + zero_(r.rt_arousal_ms) + zero_(r.rt_dominanza_ms);
-      });
-      const ordini = Object.keys(perStoria);
-      if (ordini.length) {
-        const shTempi = foglio_(NOME_FOGLIO_TEMPI, INTESTAZIONE_TEMPI);
-        ordini.forEach(function (o) { aggiornaTempoStoria_(shTempi, ora, sessione, Number(o), perStoria[o]); });
-      }
-    }
-
     if (lotto) {
       const rl = shLotti.getLastRow() + 1;
       formati_(shLotti, rl, 1, INTESTAZIONE_LOTTI);
       shLotti.getRange(rl, 1, 1, INTESTAZIONE_LOTTI.length).setValues([[ora, lotto, sessione, righe.length, righeUmore.length]]);
     }
     return json_({ ok: true, righe: righe.length, righe_umore: righeUmore.length,
-                   questionari: righeQuest.length, pagine: righePagine.length, codice: VERSIONE_CODICE });
+                   questionari: righeQuest.length, pagine: pagine.length, codice: VERSIONE_CODICE });
   } catch (err) {
     return json_({ ok: false, error: String(err && err.message || err), codice: VERSIONE_CODICE });
   } finally {
@@ -543,7 +508,7 @@ function doGet() {
     foglio = ss.getName();
     const voti = ss.getSheets().map(function (sh) { return sh.getName(); })
                    .filter(function (n) { return n.indexOf(PREFISSO_VOTI) === 0; });
-    [NOME_FOGLIO, NOME_FOGLIO_ANAGRAFICA, NOME_FOGLIO_COMPARSE, NOME_FOGLIO_RILASSAMENTO, NOME_FOGLIO_UMORE, NOME_FOGLIO_TEMPI, NOME_FOGLIO_PAGINE, NOME_FOGLIO_QUEST, NOME_FOGLIO_FEEDBACK].concat(voti, [NOME_FOGLIO_LOTTI])
+    [NOME_FOGLIO, NOME_FOGLIO_ANAGRAFICA, NOME_FOGLIO_COMPARSE, NOME_FOGLIO_RILASSAMENTO, NOME_FOGLIO_UMORE, NOME_FOGLIO_QUEST, NOME_FOGLIO_FEEDBACK].concat(voti, [NOME_FOGLIO_LOTTI])
       .forEach(function (n) {
         const sh = ss.getSheetByName(n);
         righe[n] = sh ? Math.max(sh.getLastRow() - 1, 0) : "non ancora creato";
