@@ -14,7 +14,7 @@ Versione della web app "Studio VAD" riservata a chi partecipa **in presenza**. L
 ## Fogli del Google Sheet
 
 Il foglio **anagrafica** contiene una riga per partecipante: `ricevuto`, `sessione`, `codice_id`, `eta`, `genere`, `genere_specifica`, `user_agent`, `versione`. La colonna `sessione` collega la riga a tutti gli altri fogli (`risposte`, `umore`, `voti_PANAS`, `voti_STAI-Y1`, `voti_BSI-18`, `questionari`, `tempi_storie`, `tempi_pagine`, `feedback`, `lotti`).
-Il foglio **comparse** registra l'istante di **comparsa** di ogni schermata (codice, età e genere, rilassamento, "Inizia l'esperimento", ogni questionario, spiegazione, frase di prova, ogni stato d'animo, ogni frase con `id_storia` e `n_frase`, avvisi, pause, schermata finale), in ora italiana al millisecondo; `n_schermata` è l'ordine di comparsa.
+Il foglio **comparse** registra l'istante di **comparsa** di ogni schermata (codice, età e genere, rilassamento, "Inizia l'esperimento", ogni questionario, spiegazione, frase di prova, ogni stato d'animo, ogni frase con `id_storia` e `n_frase`, avvisi, pause, schermata finale), in millisecondi Unix (come i campioni di Shimmer Live); `n_schermata` è l'ordine di comparsa.
 Il foglio **rilassamento** ha le colonne `inizio_rilassamento` e `fine_rilassamento` (e `durata_ms`). Gli altri tempi di pagina (inizio e fine) sono in `tempi_pagine`.
 
 ## Messa online (da fare una volta)

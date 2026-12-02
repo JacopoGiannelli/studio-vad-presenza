@@ -3093,12 +3093,14 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
     if (Date.now() - Date.parse(p.inizio) >= T_RILASSAMENTO_MS) {
       clearInterval(timerRilassa);
       finePagina("rilassamento");
+      marcatoreShimmer("rest end");
       mostraPronto();
     }
   }
   function mostraRilassamento() {
     show("s-rilassa");
     segnaComparsa("rilassamento");
+    marcatoreShimmer("rest start");
     inizioPagina("rilassamento");                      // se si riprende, il tempo già passato conta
     fase_ = "rilassamento"; salvaStato();
     clearInterval(timerRilassa);
@@ -3112,7 +3114,7 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
     inizioPagina("inizio_esperimento");
     fase_ = "pronto"; salvaStato();
   }
-  $("b-inizia-esp").addEventListener("click", () => { bloccaVerticale(); finePagina("inizio_esperimento"); proseguiQuestionari(); });
+  $("b-inizia-esp").addEventListener("click", () => { bloccaVerticale(); marcatoreShimmer("experiment start"); finePagina("inizio_esperimento"); proseguiQuestionari(); });
 
   // ---------- dati anagrafici: età e genere (prima dei questionari) ----------
   // La pagina compare dopo "Compila i questionari". Età e genere (maschio / femmina / altro, con specifica
@@ -3376,6 +3378,30 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
       comparsa: quando || new Date().toISOString()
     }, extra || {}));
   }
+  // Marcatori per Shimmer Live (solo se la pagina e' aperta con ?shimmer): la web app chiama il ponte locale
+  // (ponte_shimmer.py), che manda un messaggio TCP alla porta del marcatore. Ogni marcatore parte una volta per sessione.
+  const SHIMMER_ATTIVO = new URLSearchParams(location.search).has("shimmer");
+  // Restituisce una promessa che non fallisce mai. L'istante preso da Shimmer Live (risposta del ponte) viene
+  // messo da parte e va nel foglio "shimmer" insieme all'istante della web app, per confrontarli.
+  function marcatoreShimmer(nome) {
+    if (!SHIMMER_ATTIVO) return Promise.resolve();
+    sessione.marcatori = sessione.marcatori || {};
+    if (sessione.marcatori[nome]) return Promise.resolve();
+    const t = new Date().toISOString();
+    sessione.marcatori[nome] = t;
+    const riga = { marcatore: nome, istante_web_app: t, istante_shimmer: "", risposta: "" };
+    const chiudi = () => {
+      const a = sessione.attesa || (sessione.attesa = { questionari: [], pagine: [] });
+      (a.shimmer || (a.shimmer = [])).push(riga);
+      salvaStato();
+    };
+    const ctrl = new AbortController(), stop = setTimeout(() => ctrl.abort(), 3000);
+    return fetch("http://127.0.0.1:4100/kp?n=" + encodeURIComponent(nome) + "&t=" + encodeURIComponent(t), { signal: ctrl.signal })
+      .then(r => r.json())
+      .then(o => { riga.istante_shimmer = o.shimmer_unix_ms || ""; riga.risposta = o.risposta || ""; })
+      .catch(e => { riga.risposta = "ponte non raggiungibile"; })
+      .then(() => { clearTimeout(stop); chiudi(); });
+  }
   function tieni(questionari, pagine) {
     const a = sessione.attesa || (sessione.attesa = { questionari: [], pagine: [] });
     a.questionari.push(...(questionari || []));
@@ -3390,8 +3416,9 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
     const quest = a.questionari.splice(0, 8), pag = a.pagine.splice(0, 15);
     const anag = a.anagrafica || null; a.anagrafica = null;
     const comp = a.comparse || []; a.comparse = [];
+    const shim = a.shimmer || []; a.shimmer = [];
     const umore = sessione.umore.slice(umoreInviato, umoreInviato + 40);
-    if (!risposte.length && !umore.length && !quest.length && !pag.length && !anag && !comp.length) return;   // niente da inviare: nessun lotto vuoto
+    if (!risposte.length && !umore.length && !quest.length && !pag.length && !anag && !comp.length && !shim.length) return;   // niente da inviare: nessun lotto vuoto
     nLotto++;
     coda.push({
       lotto: sessione.id + "-" + nLotto,
@@ -3400,7 +3427,8 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
       questionari: quest,
       pagine: pag,
       anagrafica: anag,
-      comparse: comp
+      comparse: comp,
+      shimmer: shim
     });
     umoreInviato += umore.length;
     salvaStato();
@@ -3427,6 +3455,7 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
     risposte: l.risposte, umore: l.umore, questionari: l.questionari || [], pagine: l.pagine || [],
     anagrafica: l.anagrafica || null,
     comparse: l.comparse || [],
+    shimmer: l.shimmer || [],
     feedback: l.feedback || ""
   });
   async function inviaLotto(l) {
@@ -3858,6 +3887,7 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
     // tempo totale sulla web app: dall'apertura del sito all'ultima risposta (pause comprese)
     const t0 = sessione.apertura || sessione.inizio;
     segnaComparsa("fine");
+    await marcatoreShimmer("experiment end");      // aspetta la risposta (max 3 s) cosi' viaggia nell'ultimo lotto
     accodaLotto([], [], [{ pagina: "totale_web_app", tentativo: 1, inizio: t0, fine: sessione.fine,
                            durata_ms: Date.parse(sessione.fine) - Date.parse(t0), pagina_nascosta: "" }]);
     show("s-end");

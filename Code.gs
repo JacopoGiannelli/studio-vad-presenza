@@ -25,7 +25,7 @@
  *    ogni partecipante, con la somma dei tempi di voto (vedi sotto).
  *
  * Per ogni frase e ogni stato d'animo arrivano anche le misure di risposta:
- *  - ts_valenza, ts_arousal: istante ESATTO (ora italiana, al millisecondo) del PRIMO tocco su
+ *  - ts_valenza, ts_arousal: istante ESATTO (millisecondi Unix) del PRIMO tocco su
  *    ciascun omino (le due scale sono nella stessa pagina);
  *  - rt_valenza_ms, rt_arousal_ms: tempo di ciascun voto (il primo tocco). Le due scale sono
  *    sullo schermo insieme: il tempo di un voto va dal voto precedente (o dalla comparsa della
@@ -38,7 +38,7 @@
  *  - ordine_voti: ordine in cui sono state scelte le scale la prima volta (es. "V-A");
  *  - n_info: quante volte è stato aperto il pulsante (i);
  *  - pagina_nascosta: 1 se durante la risposta la persona è passata ad altra scheda o app.
- * La colonna "ricevuto" è il timestamp di arrivo nel foglio.
+ * La colonna "ricevuto" è il timestamp di arrivo nel foglio (millisecondi Unix).
  *
  * TEMPO PER STORIA (foglio "tempi_storie"), calcolato qui, senza modifiche alla web app:
  *  - tempo_umore_prima_ms = rt_valenza_ms + rt_arousal_ms della domanda "come ti senti" mostrata
@@ -144,11 +144,15 @@ const INTESTAZIONE_ANAGRAFICA = ["ricevuto", "sessione", "codice_id", "eta", "ge
 const GENERI_AMMESSI = ["maschio", "femmina", "altro"];
 
 // Istante di COMPARSA di ogni schermata (ogni frase, ogni stato d'animo, ogni questionario, ogni pagina):
-// una riga per comparsa, in ora italiana al millisecondo. n_schermata = ordine di comparsa nella sessione.
+// una riga per comparsa, in millisecondi Unix. n_schermata = ordine di comparsa nella sessione.
 const NOME_FOGLIO_COMPARSE = "comparse";
 const INTESTAZIONE_COMPARSE = ["ricevuto", "sessione", "n_schermata", "schermata", "dettaglio", "ordine_storia", "id_storia", "n_frase", "comparsa", "versione"];
 
-// Rilassamento: inizio e fine dei 3 minuti (ora italiana al millisecondo), una riga per partecipante
+// Marcatori inviati a Shimmer Live: istante secondo la web app e istante preso da Shimmer Live (ms Unix), per confrontarli
+const NOME_FOGLIO_SHIMMER = "shimmer";
+const INTESTAZIONE_SHIMMER = ["ricevuto", "sessione", "marcatore", "istante_web_app", "istante_shimmer", "differenza_ms", "risposta_shimmer", "versione"];
+
+// Rilassamento: inizio e fine dei 3 minuti (millisecondi Unix), una riga per partecipante
 const NOME_FOGLIO_RILASSAMENTO = "rilassamento";
 const INTESTAZIONE_RILASSAMENTO = ["ricevuto", "sessione", "inizio_rilassamento", "fine_rilassamento", "durata_ms", "pagina_nascosta", "versione"];
 
@@ -228,7 +232,7 @@ function misure_(r, colonne) {
 function istanti_(r) {
   return COLONNE_TS.map(function (k) { return ora_(r && r[k]); });
 }
-// Dominanza: voto, tempo del primo tocco (ms) e istante del tocco in ora italiana; tre celle vuote se non c'è
+// Dominanza: voto, tempo del primo tocco (ms) e istante del tocco in millisecondi Unix; tre celle vuote se non c'è
 function dom_(r) {
   return [scala5Facoltativa_(r && r.dominanza), numero_(r && r.rt_dominanza_ms), ora_(r && r.ts_dominanza)];
 }
@@ -241,7 +245,7 @@ function cambi_(r) {
   const n = numero_(r && r.n_cambi_valenza);
   return [n === "" ? istanti.length : n, istanti.join(" ; ")];
 }
-// Istante ISO (UTC, come lo manda la web app) → ora italiana "2026-11-03 15:35:07.412" (gestisce da sola ora legale/solare).
+// Istante ISO (UTC, come lo manda la web app) → millisecondi Unix (uguali in ogni fuso orario, come i campioni di Shimmer Live).
 // Se il testo non è una data valida resta com'è.
 function ora_(iso) {
   if (iso === undefined || iso === null || iso === "") return "";
@@ -254,13 +258,13 @@ function ora_(iso) {
 // Google Sheets prova a indovinare il formato: un numero scritto sotto una colonna con le date
 // (es. "ricevuto") veniva mostrato come data (0 → 30/12/1899, i millisecondi → anni assurdi) e, rileggendolo,
 // lo script lo trovava come Date. Per questo il formato di ogni colonna è impostato SEMPRE in modo esplicito:
-//  - ricevuto / aggiornato → data e ora con i secondi
+//  - ricevuto / aggiornato → millisecondi Unix (numero)
 //  - colonne numeriche → numero semplice (pausa_s con un decimale)
 //  - tutte le altre → testo (le stringhe ISO e gli id non vengono più trasformati in date o numeri)
 const FORMATO_DATAORA = "dd/MM/yyyy HH:mm:ss";
-const RE_NUMERICHE = /^(inizio|fine|comparsa|inizio_rilassamento|fine_rilassamento|ts_comparsa|ts_valenza|ts_arousal|ts_dominanza|ordine_storia|gruppo|tipo_storia|n_frase|valenza|arousal|dominanza|rt_.*_ms|n_cambi_.*|n_info|pagina_nascosta|durata_ms|tentativo|n_item|eta|n_schermata|n_frasi_votate|tempo_.*_ms|righe|righe_umore|item_.*)$/;
+const RE_NUMERICHE = /^(istante_web_app|istante_shimmer|differenza_ms|inizio|fine|comparsa|inizio_rilassamento|fine_rilassamento|ts_comparsa|ts_valenza|ts_arousal|ts_dominanza|ordine_storia|gruppo|tipo_storia|n_frase|valenza|arousal|dominanza|rt_.*_ms|n_cambi_.*|n_info|pagina_nascosta|durata_ms|tentativo|n_item|eta|n_schermata|n_frasi_votate|tempo_.*_ms|righe|righe_umore|item_.*)$/;
 function formatoColonna_(nome) {
-  if (nome === "ricevuto" || nome === "aggiornato") return FORMATO_DATAORA;
+  if (nome === "ricevuto" || nome === "aggiornato") return "0";   // anche questi in millisecondi Unix
   if (nome === "pausa_s") return "0.0";
   if (RE_NUMERICHE.test(nome)) return "0";
   return "@";
@@ -386,6 +390,8 @@ function doPost(e) {
     const pagine = Array.isArray(d.pagine) ? d.pagine : [];
     const comparse = Array.isArray(d.comparse) ? d.comparse : [];
     if (comparse.length > 500) throw new Error("formato non valido (comparse)");
+    const shimmer = Array.isArray(d.shimmer) ? d.shimmer : [];
+    if (shimmer.length > 20) throw new Error("formato non valido (shimmer)");
     if (risposte.length > 500) throw new Error("formato non valido");
     if (umore.length > 50) throw new Error("formato non valido (umore)");
     if (questionari.length > 10) throw new Error("formato non valido (questionari)");
@@ -401,7 +407,7 @@ function doPost(e) {
                      specifica: genere === "altro" ? testo_(String(d.anagrafica.genere_altro || "").trim(), 60) : "" };
     }
     const commento = testo_(typeof d.feedback === "string" ? d.feedback.trim() : "", 1500);
-    if (risposte.length === 0 && umore.length === 0 && questionari.length === 0 && pagine.length === 0 && comparse.length === 0 && !commento && !anagrafica) throw new Error("lotto vuoto");
+    if (risposte.length === 0 && umore.length === 0 && questionari.length === 0 && pagine.length === 0 && comparse.length === 0 && shimmer.length === 0 && !commento && !anagrafica) throw new Error("lotto vuoto");
 
     // lotto già ricevuto? allora è un doppio invio: si conferma senza riscrivere
     const lotto = testo_(d.lotto, 100);
@@ -410,7 +416,7 @@ function doPost(e) {
       return json_({ ok: true, duplicato: true, codice: VERSIONE_CODICE });
     }
 
-    const ora = new Date();   // timestamp di arrivo ("ricevuto")
+    const ora = Date.now();   // timestamp di arrivo ("ricevuto"), in millisecondi Unix come tutti gli altri istanti
     const sessione = testo_(d.sessione, 64);
     // le righe vengono preparate e controllate tutte PRIMA di scrivere:
     // se un voto non è valido non si scrive niente, né nelle frasi né nell'umore né nei questionari
@@ -470,6 +476,13 @@ function doPost(e) {
               testo_(c && c.id_storia, 100), numero_(c && c.n_frase), ora_(c && c.comparsa), testo_(d.versione || "testi", 20)];
     });
     if (righeComparse.length) scrivi_(foglio_(NOME_FOGLIO_COMPARSE, INTESTAZIONE_COMPARSE), righeComparse, INTESTAZIONE_COMPARSE);
+    // marcatori Shimmer Live: istante web app, istante Shimmer Live e differenza (shimmer - web app)
+    const righeShimmer = shimmer.map(function (m) {
+      const web = ora_(m && m.istante_web_app), sh = numero_(m && m.istante_shimmer);
+      return [ora, sessione, testo_(m && m.marcatore, 40), web, sh, (web !== "" && sh !== "") ? sh - web : "",
+              testo_(m && m.risposta, 100), testo_(d.versione || "testi", 20)];
+    });
+    if (righeShimmer.length) scrivi_(foglio_(NOME_FOGLIO_SHIMMER, INTESTAZIONE_SHIMMER), righeShimmer, INTESTAZIONE_SHIMMER);
     if (anagrafica) {
       scrivi_(foglio_(NOME_FOGLIO_ANAGRAFICA, INTESTAZIONE_ANAGRAFICA),
               [[ora, sessione, anagrafica.codice, anagrafica.eta, anagrafica.genere, anagrafica.specifica, testo_(d.user_agent, 300), testo_(d.versione || "testi", 20)]],
@@ -508,7 +521,7 @@ function doGet() {
     foglio = ss.getName();
     const voti = ss.getSheets().map(function (sh) { return sh.getName(); })
                    .filter(function (n) { return n.indexOf(PREFISSO_VOTI) === 0; });
-    [NOME_FOGLIO, NOME_FOGLIO_ANAGRAFICA, NOME_FOGLIO_COMPARSE, NOME_FOGLIO_RILASSAMENTO, NOME_FOGLIO_UMORE, NOME_FOGLIO_QUEST, NOME_FOGLIO_FEEDBACK].concat(voti, [NOME_FOGLIO_LOTTI])
+    [NOME_FOGLIO, NOME_FOGLIO_ANAGRAFICA, NOME_FOGLIO_COMPARSE, NOME_FOGLIO_SHIMMER, NOME_FOGLIO_RILASSAMENTO, NOME_FOGLIO_UMORE, NOME_FOGLIO_QUEST, NOME_FOGLIO_FEEDBACK].concat(voti, [NOME_FOGLIO_LOTTI])
       .forEach(function (n) {
         const sh = ss.getSheetByName(n);
         righe[n] = sh ? Math.max(sh.getLastRow() - 1, 0) : "non ancora creato";
