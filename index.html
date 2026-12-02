@@ -3378,9 +3378,9 @@ textarea.dump { width: 100%; min-height: 9rem; font: .8rem/1.4 var(--font-mono);
       comparsa: quando || new Date().toISOString()
     }, extra || {}));
   }
-  // Marcatori per Shimmer Live (solo se la pagina e' aperta con ?shimmer): la web app chiama il ponte locale
+  // Marcatori per Shimmer Live (sempre attivi, ?shimmer=0 li spegne): la web app chiama il ponte locale
   // (ponte_shimmer.py), che manda un messaggio TCP alla porta del marcatore. Ogni marcatore parte una volta per sessione.
-  const SHIMMER_ATTIVO = new URLSearchParams(location.search).has("shimmer");
+  const SHIMMER_ATTIVO = new URLSearchParams(location.search).get("shimmer") !== "0";   // sempre attivo; ?shimmer=0 lo spegne
   // Restituisce una promessa che non fallisce mai. L'istante preso da Shimmer Live (risposta del ponte) viene
   // messo da parte e va nel foglio "shimmer" insieme all'istante della web app, per confrontarli.
   function marcatoreShimmer(nome) {

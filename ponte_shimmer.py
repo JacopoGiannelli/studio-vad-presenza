@@ -1,6 +1,6 @@
 """Ponte web app -> Shimmer Live (marcatori via TCP).
 
-Il browser non puo' aprire connessioni TCP: la web app (aperta con ?shimmer nell'indirizzo) chiama questo
+Il browser non puo' aprire connessioni TCP: la web app (sempre, salvo ?shimmer=0 nell'indirizzo) chiama questo
 ponte in HTTP su 127.0.0.1:4100 e il ponte manda subito una riga alla porta TCP del marcatore corrispondente
 di Shimmer Live (4001 rest start, 4002 rest end, 4003 experiment start, 4004 experiment end, ...).
 Shimmer Live deve avere la registrazione in corso e "Accept keypoints from other programs (TCP)" attivo.
